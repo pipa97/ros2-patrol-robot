@@ -1,5 +1,7 @@
 # ROS 2 Autonomous Patrol Robot (`ROSMASTER X3 PLUS`)
 
+[![CI](https://github.com/pipa97/ros2-patrol-robot/actions/workflows/ci.yml/badge.svg)](https://github.com/pipa97/ros2-patrol-robot/actions/workflows/ci.yml)
+
 基于 **ROS 2 Humble** 与 **Jetson Orin Nano 8GB** 的真机自主巡检机器人系统，涵盖 **分层启动与修正版 EKF 建图/导航**、**C++17 `rclcpp_lifecycle` 多点巡检状态机**、**传感器安全看门狗与断点续巡**、**离线语音双向交互**、**纯 TensorRT 10.7 FP16 端侧视觉推理** 以及 **`gtest` / `pytest` / `rosbag2` 自动化评测体系**。
 
 > **技术栈**：ROS 2 Humble · C++17 (`rclcpp_lifecycle`, `rclcpp_action`, `gtest`) · Python 3 (`pytest`) · Nav2 (`OmniMotionModel`) · `slam_toolbox` · `robot_localization` (EKF) · TensorRT 10.7 / CUDA 12.6 · Docker
@@ -173,7 +175,10 @@ colcon build --symlink-install
 colcon test --packages-select safety_watchdog patrol_scheduler --event-handlers console_direct+
 colcon test-result --verbose
 
-python3 -m pytest src/19_voice_announcer/test src/21_color_detector/test src/22_vision_trt_pilot/test eval/test_bag_metrics.py -v
+python3 -m pytest src/19_voice_announcer/test -v
+python3 -m pytest src/21_color_detector/test -v
+python3 -m pytest src/22_vision_trt_pilot/test -v
+python3 -m pytest eval/test_bag_metrics.py -v
 ```
 
 ### 2. 真机一键启动巡检全栈

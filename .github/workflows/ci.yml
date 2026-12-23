@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    name: Build & Test (ROS 2 Humble)
+    runs-on: ubuntu-latest
+    container:
+      image: ros:humble-ros-base
+
+    env:
+      ROS_DISTRO: humble
+      RMW_IMPLEMENTATION: rmw_fastrtps_cpp
+      ROS_DOMAIN_ID: "42"
+      ROS_LOCALHOST_ONLY: "1"
+      DEBIAN_FRONTEND: noninteractive
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install ROS 2 and Python dependencies
+        shell: bash
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ros-humble-rclcpp-lifecycle \
+            ros-humble-rclcpp-action \
+            ros-humble-lifecycle-msgs \
+            ros-humble-nav2-msgs \
+            ros-humble-nav2-lifecycle-manager \
+            ros-humble-nav-msgs \
+            ros-humble-sensor-msgs \
+            ros-humble-geometry-msgs \
+            ros-humble-std-srvs \
+            ros-humble-action-msgs \
+            ros-humble-tf2 \
+            ros-humble-tf2-ros \
+            ros-humble-tf2-geometry-msgs \
+            ros-humble-ament-cmake-gtest \
+            python3-colcon-common-extensions \
+            python3-pytest \
+            python3-opencv \
+            python3-numpy \
+            python3-yaml \
+            python3-serial
+          rm -rf /var/lib/apt/lists/*
+
+      - name: Build packages (colcon)
+        shell: bash
+        run: |
+          source /opt/ros/humble/setup.bash
+          colcon build --symlink-install \
+            --base-paths src \
+            --packages-select \
+              safety_watchdog \
+              patrol_scheduler \
+              voice_announcer \
+              color_detector \
+              vision_trt_pilot
+
+      - name: Run C++ gtest (safety_watchdog & patrol_scheduler)
+        shell: bash
+        run: |
+          source /opt/ros/humble/setup.bash
+          source install/setup.bash
+          colcon test \
+            --packages-select safety_watchdog patrol_scheduler \
+            --event-handlers console_direct+
+          colcon test-result --verbose
+
+      - name: Run Python pytest (unit tests & offline rosbag2 metrics)
+        shell: bash
+        run: |
+          source /opt/ros/humble/setup.bash
+          source install/setup.bash
+          python3 -m pytest src/19_voice_announcer/test -v
+          python3 -m pytest src/21_color_detector/test -v
+          python3 -m pytest src/22_vision_trt_pilot/test -v
+          python3 -m pytest eval/test_bag_metrics.py -v
