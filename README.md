@@ -1,9 +1,12 @@
 # ROS 2 Autonomous Patrol Robot (`ROSMASTER X3 PLUS`)
 
 [![CI](https://github.com/pipa97/ros2-patrol-robot/actions/workflows/ci.yml/badge.svg)](https://github.com/pipa97/ros2-patrol-robot/actions/workflows/ci.yml)
+[![Demo Video](https://img.shields.io/badge/Bilibili-Demo%20Video-FB7299?logo=bilibili&logoColor=white)](https://www.bilibili.com/video/BV1VHUUzAEtZ/)
 
 基于 **ROS 2 Humble** 与 **Jetson Orin Nano 8GB** 的真机自主巡检机器人系统，涵盖 **分层启动与修正版 EKF 建图/导航**、**C++17 `rclcpp_lifecycle` 多点巡检状态机**、**传感器安全看门狗与断点续巡**、**离线语音双向交互**、**纯 TensorRT 10.7 FP16 端侧视觉推理** 以及 **`gtest` / `pytest` / `rosbag2` 自动化评测体系**。
 
+> **演示视频（Bilibili）**：[https://www.bilibili.com/video/BV1VHUUzAEtZ/](https://www.bilibili.com/video/BV1VHUUzAEtZ/)
+>
 > **技术栈**：ROS 2 Humble · C++17 (`rclcpp_lifecycle`, `rclcpp_action`, `gtest`) · Python 3 (`pytest`) · Nav2 (`OmniMotionModel`) · `slam_toolbox` · `robot_localization` (EKF) · TensorRT 10.7 / CUDA 12.6 · Docker
 
 ---
