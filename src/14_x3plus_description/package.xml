@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>x3plus_description</name>
+  <version>0.1.0</version>
+  <description>Custom measured URDF/Xacro description package for Yahboom ROSMASTER X3 PLUS (3-deck chassis, front sandwiched YDLIDAR TG30 4ROS, tall mast + top depth camera + vertical 7-inch display + folded front arm).</description>
+  <maintainer email="tom@example.com">tom</maintainer>
+  <license>MIT</license>
+
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>robot_state_publisher</exec_depend>
+  <exec_depend>xacro</exec_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

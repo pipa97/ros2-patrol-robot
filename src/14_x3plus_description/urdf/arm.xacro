@@ -1,0 +1,153 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- ==================== 轻量固定低头折叠姿态机械臂（不探出车头 +0.145 m） ==================== -->
+  <!-- 按材质拆成绿色臂体 + 黄色铜柱 + 黑色舵机夹爪，避免 Humble RViz2 同 link 串色 -->
+  <xacro:macro name="x3plus_folded_arm">
+    <!-- [A] 绿色机械臂主体（底座圆盘 + 云台支架 + 大臂 + 小臂） -->
+    <link name="arm_base_link">
+      <xacro:cylinder_inertia m="0.35" r="${arm_base_radius}" h="0.14" />
+
+      <!-- 底座云台圆盘（Ø69 mm，厚 4 mm） -->
+      <visual name="arm_base_disc">
+        <origin xyz="0 0 ${arm_base_plate_thick / 2.0}" rpy="0 0 0" />
+        <geometry>
+          <cylinder radius="${arm_base_radius}" length="${arm_base_plate_thick}" />
+        </geometry>
+        <material name="arm_green" />
+      </visual>
+
+      <!-- 肩部云台绿色支架 -->
+      <visual name="arm_shoulder_bracket">
+        <origin xyz="0 0 0.025" rpy="0 0 0" />
+        <geometry>
+          <box size="0.038 0.046 0.042" />
+        </geometry>
+        <material name="arm_green" />
+      </visual>
+
+      <!-- 绿色大臂：从肩轴 (0, 0, 0.045) 向后上方仰起 38° 收拢（肘轴 (-0.0585, 0, 0.120)） -->
+      <visual name="arm_lower_link">
+        <origin xyz="-0.0292 0 0.0825" rpy="0 -0.6632 0" />
+        <geometry>
+          <box size="0.024 0.036 0.095" />
+        </geometry>
+        <material name="arm_green" />
+      </visual>
+
+      <!-- 绿色小臂：从肘轴 (-0.0585, 0, 0.120) 向前低头折回（腕轴 (+0.0124, 0, 0.1075)） -->
+      <visual name="arm_upper_link">
+        <origin xyz="-0.0230 0 0.1137" rpy="0 1.7453 0" />
+        <geometry>
+          <box size="0.022 0.032 0.072" />
+        </geometry>
+        <material name="arm_green" />
+      </visual>
+
+      <!-- 折叠机械臂整体简化碰撞包络（不超出车头前沿） -->
+      <collision name="arm_folded_collision">
+        <origin xyz="-0.020 0 0.072" rpy="0 0 0" />
+        <geometry>
+          <box size="0.112 0.072 0.148" />
+        </geometry>
+      </collision>
+    </link>
+
+    <joint name="arm_base_joint" type="fixed">
+      <parent link="base_link" />
+      <child link="arm_base_link" />
+      <origin xyz="${arm_base_x} 0.0 ${arm_base_z}" rpy="0 0 0" />
+    </joint>
+
+    <!-- [B] 4 根 45 mm 黄色支撑铜柱 -->
+    <link name="arm_standoffs_link">
+      <xacro:cylinder_inertia m="0.04" r="0.032" h="${arm_standoff_height}" />
+      <xacro:macro name="arm_brass_standoff" params="name dx dy">
+        <visual name="${name}">
+          <origin xyz="${dx} ${dy} ${-arm_standoff_height / 2.0}" rpy="0 0 0" />
+          <geometry>
+            <cylinder radius="0.003" length="${arm_standoff_height}" />
+          </geometry>
+          <material name="brass_gold" />
+        </visual>
+      </xacro:macro>
+      <xacro:arm_brass_standoff name="arm_standoff_fl" dx="0.022"  dy="0.022" />
+      <xacro:arm_brass_standoff name="arm_standoff_fr" dx="0.022"  dy="-0.022" />
+      <xacro:arm_brass_standoff name="arm_standoff_bl" dx="-0.022" dy="0.022" />
+      <xacro:arm_brass_standoff name="arm_standoff_br" dx="-0.022" dy="-0.022" />
+    </link>
+    <joint name="arm_standoffs_joint" type="fixed">
+      <parent link="arm_base_link" />
+      <child link="arm_standoffs_link" />
+      <origin xyz="0 0 0" rpy="0 0 0" />
+    </joint>
+
+    <!-- [C] 黑色舵机群 + 腕部小单目摄像头 + 折叠收拢二指夹爪 -->
+    <link name="arm_servos_link">
+      <xacro:box_inertia m="0.20" w="0.10" h="0.046" d="0.14" />
+
+      <visual name="arm_yaw_servo">
+        <origin xyz="0 0 -0.018" rpy="0 0 0" />
+        <geometry>
+          <box size="0.040 0.024 0.036" />
+        </geometry>
+        <material name="servo_dark" />
+      </visual>
+      <visual name="arm_shoulder_servo">
+        <origin xyz="0 0 0.042" rpy="0 0 0" />
+        <geometry>
+          <box size="0.028 0.040 0.036" />
+        </geometry>
+        <material name="servo_dark" />
+      </visual>
+      <visual name="arm_elbow_servo">
+        <origin xyz="-0.0585 0 0.120" rpy="0 -0.35 0" />
+        <geometry>
+          <box size="0.028 0.038 0.034" />
+        </geometry>
+        <material name="servo_dark" />
+      </visual>
+      <visual name="arm_wrist_servo">
+        <origin xyz="0.0124 0 0.1075" rpy="0 0.15 0" />
+        <geometry>
+          <box size="0.026 0.034 0.030" />
+        </geometry>
+        <material name="servo_dark" />
+      </visual>
+      <visual name="wrist_camera">
+        <origin xyz="0.016 0 0.132" rpy="0 0 0" />
+        <geometry>
+          <box size="0.020 0.024 0.022" />
+        </geometry>
+        <material name="servo_dark" />
+      </visual>
+      <visual name="gripper_base">
+        <origin xyz="0.022 0 0.089" rpy="0 0.15 0" />
+        <geometry>
+          <box size="0.022 0.038 0.016" />
+        </geometry>
+        <material name="servo_dark" />
+      </visual>
+      <visual name="gripper_finger_left">
+        <origin xyz="0.022 0.011 0.070" rpy="0 0.15 0" />
+        <geometry>
+          <box size="0.010 0.006 0.032" />
+        </geometry>
+        <material name="servo_dark" />
+      </visual>
+      <visual name="gripper_finger_right">
+        <origin xyz="0.022 -0.011 0.070" rpy="0 0.15 0" />
+        <geometry>
+          <box size="0.010 0.006 0.032" />
+        </geometry>
+        <material name="servo_dark" />
+      </visual>
+    </link>
+    <joint name="arm_servos_joint" type="fixed">
+      <parent link="arm_base_link" />
+      <child link="arm_servos_link" />
+      <origin xyz="0 0 0" rpy="0 0 0" />
+    </joint>
+  </xacro:macro>
+
+</robot>

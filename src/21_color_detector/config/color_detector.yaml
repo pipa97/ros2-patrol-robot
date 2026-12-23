@@ -1,0 +1,52 @@
+# ROSMASTER X3 PLUS 定点颜色识别节点配置（Stage 1）
+# 调参方式：开启 enable_debug_image: true 后在 Foxglove 订阅 /vision/debug_image
+color_detector_node:
+  ros__parameters:
+    # 话题与服务名（接口红线）
+    image_topic: "/camera/color/image_raw"
+    detect_service_name: "/vision/detect_color"
+    result_topic: "/vision/color_result"
+    debug_image_topic: "/vision/debug_image"
+    enable_debug_image: true
+    debug_preview_hz: 5.0
+
+    # 可选语音播报与问答联动（拆分为两个独立开关，均默认 false）：
+    # - enable_voice_announce: 调用 /vision/detect_color 时自动播报 "识别到红/绿/蓝/黄色"（巡检接入时保持 false 避免重复播报）
+    # - enable_voice_query: 收到 "这是什么颜色" (cmd:query_color) 时自动回答 "这是红/绿/蓝/黄色"（巡检时也可单独开启）
+    enable_voice_announce: false
+    enable_voice_query: false
+    voice_speak_topic: "/voice/speak"
+    voice_event_topic: "/voice/event"
+    voice_trigger_event: "cmd:query_color"
+
+    # 多帧投票与帧时效防抖
+    sample_frames: 5
+    min_votes: 3
+    sample_timeout_sec: 1.5
+    max_frame_age_sec: 1.0
+
+    # ROI 归一化区域 [0.0, 1.0]（适配 640x480 / 320x240 / 1080p 任意分辨率）
+    roi_x_min: 0.25
+    roi_x_max: 0.75
+    roi_y_min: 0.25
+    roi_y_max: 0.75
+
+    # 色块最小面积占比（相对于 ROI 总像素）与形态学去噪核大小
+    min_area_ratio: 0.03
+    morph_kernel_size: 5
+
+    # OpenCV HSV 阈值（H: 0~179, S: 0~255, V: 0~255）
+    # 红色跨 0° 边界，强制双段区间按位或合并；已收紧低段 H<=6 且 S>=135 以过滤卡其/木桌/肤色误报
+    hsv_red_low1: [0, 135, 50]
+    hsv_red_high1: [6, 255, 255]
+    hsv_red_low2: [170, 135, 50]
+    hsv_red_high2: [179, 255, 255]
+
+    hsv_yellow_low: [18, 70, 50]
+    hsv_yellow_high: [34, 255, 255]
+
+    hsv_green_low: [35, 40, 30]
+    hsv_green_high: [88, 255, 255]
+
+    hsv_blue_low: [95, 55, 35]
+    hsv_blue_high: [130, 255, 255]

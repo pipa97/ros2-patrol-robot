@@ -1,0 +1,38 @@
+# ROSMASTER X3 PLUS 真机安全看门狗参数（ROS 2 Humble / use_sim_time=false）
+# 配合 x3plus_bringup/launch/lidar.launch.py (respawn=True, respawn_delay=2.0) 形成
+# 「雷达掉线急停 + 蜂鸣提醒 + 自动拉起 + 漂移自检 + 无缝续建」闭环。
+
+safety_watchdog_node:
+  ros__parameters:
+    use_sim_time: false
+
+    # 启动宽限与传感器超时阈值（秒）
+    startup_grace_sec: 4.0
+    scan_timeout_sec: 0.8       # 4ROS 正常 ~10 Hz（0.1 s/帧），超 0.8 s 判定掉线立即急停
+    odom_timeout_sec: 0.5       # base_node_X3 正常 ~10 Hz，超 0.5 s 判定串口/里程计异常
+    tf_timeout_sec: 0.5         # odom -> base_footprint TF 最大允许延迟
+    monitor_odom: true
+    monitor_tf: true
+    check_laser_tf: true
+
+    # 恢复防抖与无缝续建漂移门限（严格小于 slam_toolbox_x3plus.yaml 的 ±0.10 m / ±5° 搜索框）
+    recovery_stable_scans: 15   # 恢复后需连续稳定 ~1.5 s（15 帧）才允许放行
+    auto_resume_on_recovery: true
+    max_resume_linear_drift_m: 0.05
+    max_resume_angular_drift_rad: 0.0524  # ~3.0 deg
+
+    # 话题与坐标系（严格遵守系统接口红线，不改原厂 /cmd_vel 与 REP-105 TF）
+    scan_topic: "/scan"
+    odom_topic: "/odom"
+    cmd_vel_topic: "/cmd_vel"
+    buzzer_topic: "/Buzzer"
+    odom_frame: "odom"
+    base_frame: "base_footprint"
+    laser_frame: "laser"
+
+    # 动作执行策略
+    control_rate_hz: 20.0               # 故障急停时以 20 Hz 持续下发零速 /cmd_vel
+    cancel_nav2_on_fault: true          # 若 Nav2 正在运行，异步取消当前 Goal（纯建图时自动跳过）
+    enable_buzzer: true                 # 掉线短鸣 0.35 s 提醒松手，恢复短鸣 0.12 s 提醒可续建
+    buzzer_fault_duration_sec: 0.35
+    buzzer_recover_duration_sec: 0.12

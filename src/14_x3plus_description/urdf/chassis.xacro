@@ -1,0 +1,256 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- ==================== 1. 地面投影根坐标系与主车体（绿色三层底板） ==================== -->
+  <!-- 注：ROS 2 Humble RViz2 中同一 link 的多个 visual 会统一沿用首材质，故按物理件/材质做极简子 link 拆分 -->
+  <link name="base_footprint" />
+
+  <joint name="base_joint" type="fixed">
+    <parent link="base_footprint" />
+    <child link="base_link" />
+    <origin xyz="0.0 0.0 ${base_link_z}" rpy="0.0 0.0 0.0" />
+  </joint>
+
+  <link name="base_link">
+    <xacro:box_inertia m="2.8" w="${mid_plate_length}" h="${mid_plate_width}" d="0.12" />
+
+    <!-- [1] 底层绿色板：210 x 150 x 3 mm，上表面离地 30 mm -->
+    <visual name="lower_plate">
+      <origin xyz="${lower_plate_x} 0.0 ${lower_plate_center_z}" rpy="0 0 0" />
+      <geometry>
+        <box size="${lower_plate_length} ${lower_plate_width} ${plate_thickness}" />
+      </geometry>
+      <material name="pcb_green" />
+    </visual>
+
+    <!-- [2] 中层绿色板：280 x 150 x 3 mm，上表面离地 80 mm（4ROS 雷达坐于此板前端） -->
+    <visual name="mid_plate">
+      <origin xyz="${mid_plate_x} 0.0 ${mid_plate_center_z}" rpy="0 0 0" />
+      <geometry>
+        <box size="${mid_plate_length} ${mid_plate_width} ${plate_thickness}" />
+      </geometry>
+      <material name="pcb_green" />
+    </visual>
+
+    <!-- [3] 顶层绿色板：280 x 150 x 3 mm，上表面离地 140 mm（盖住雷达，承载机械臂与高立柱） -->
+    <visual name="top_plate">
+      <origin xyz="${top_plate_x} 0.0 ${top_plate_center_z}" rpy="0 0 0" />
+      <geometry>
+        <box size="${top_plate_length} ${top_plate_width} ${plate_thickness}" />
+      </geometry>
+      <material name="pcb_green" />
+    </visual>
+
+    <!-- 简化的底盘碰撞包络箱（覆盖三层车体主体，供避障/后续 Gazebo 使用） -->
+    <collision name="chassis_collision">
+      <origin xyz="${mid_plate_x} 0.0 ${(lower_plate_top_z_gnd + top_plate_top_z_gnd) / 2.0 - base_link_z}" rpy="0 0 0" />
+      <geometry>
+        <box size="${mid_plate_length} ${mid_plate_width} ${top_plate_top_z_gnd - lower_plate_top_z_gnd + plate_thickness}" />
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- ==================== 2. 四路白色减速电机壳（与四麦轮轴心精确共线） ==================== -->
+  <link name="motors_link">
+    <xacro:box_inertia m="0.40" w="0.22" h="0.16" d="0.036" />
+    <xacro:macro name="motor_housing" params="name x y">
+      <visual name="${name}">
+        <origin xyz="${x} ${y} 0.0" rpy="${pi/2} 0 0" />
+        <geometry>
+          <cylinder radius="0.017" length="0.056" />
+        </geometry>
+        <material name="motor_white" />
+      </visual>
+    </xacro:macro>
+    <xacro:motor_housing name="motor_fl" x="${wheelbase / 2.0}"  y="0.058" />
+    <xacro:motor_housing name="motor_fr" x="${wheelbase / 2.0}"  y="-0.058" />
+    <xacro:motor_housing name="motor_bl" x="${-wheelbase / 2.0}" y="0.058" />
+    <xacro:motor_housing name="motor_br" x="${-wheelbase / 2.0}" y="-0.058" />
+  </link>
+  <joint name="motors_joint" type="fixed">
+    <parent link="base_link" />
+    <child link="motors_link" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+  </joint>
+
+  <!-- ==================== 3. 银色金属支撑柱、雷达遮挡立柱与轮轴联轴器 ==================== -->
+  <link name="pillars_link">
+    <xacro:box_inertia m="0.15" w="0.24" h="0.18" d="0.10" />
+    <xacro:macro name="deck_pillar" params="name x y z_bottom height radius">
+      <visual name="${name}">
+        <origin xyz="${x} ${y} ${z_bottom + height / 2.0 - base_link_z}" rpy="0 0 0" />
+        <geometry>
+          <cylinder radius="${radius}" length="${height}" />
+        </geometry>
+        <material name="silver_metal" />
+      </visual>
+    </xacro:macro>
+
+    <!-- 底层 -> 中层 4 根金属柱 -->
+    <xacro:deck_pillar name="low_pillar_fl" x="0.095"  y="0.066"  z_bottom="${lower_plate_top_z_gnd}" height="${lower_mid_gap}" radius="0.003" />
+    <xacro:deck_pillar name="low_pillar_fr" x="0.095"  y="-0.066" z_bottom="${lower_plate_top_z_gnd}" height="${lower_mid_gap}" radius="0.003" />
+    <xacro:deck_pillar name="low_pillar_bl" x="-0.095" y="0.066"  z_bottom="${lower_plate_top_z_gnd}" height="${lower_mid_gap}" radius="0.003" />
+    <xacro:deck_pillar name="low_pillar_br" x="-0.095" y="-0.066" z_bottom="${lower_plate_top_z_gnd}" height="${lower_mid_gap}" radius="0.003" />
+
+    <!-- 中层 -> 顶层：重点标注实测雷达后方两根遮挡支撑立柱 (x=+90.5mm, y=±52.5mm, Ø5mm) -->
+    <xacro:deck_pillar name="laser_blocker_left"  x="${blocker_pillar_x}" y="${blocker_pillar_spacing_y / 2.0}"  z_bottom="${mid_plate_top_z_gnd}" height="${mid_top_gap}" radius="${blocker_pillar_radius}" />
+    <xacro:deck_pillar name="laser_blocker_right" x="${blocker_pillar_x}" y="${-blocker_pillar_spacing_y / 2.0}" z_bottom="${mid_plate_top_z_gnd}" height="${mid_top_gap}" radius="${blocker_pillar_radius}" />
+    <!-- 中后部 4 根金属柱 -->
+    <xacro:deck_pillar name="mid_pillar_ml" x="-0.015" y="0.066"  z_bottom="${mid_plate_top_z_gnd}" height="${mid_top_gap}" radius="0.003" />
+    <xacro:deck_pillar name="mid_pillar_mr" x="-0.015" y="-0.066" z_bottom="${mid_plate_top_z_gnd}" height="${mid_top_gap}" radius="0.003" />
+    <xacro:deck_pillar name="mid_pillar_bl" x="-0.125" y="0.066"  z_bottom="${mid_plate_top_z_gnd}" height="${mid_top_gap}" radius="0.003" />
+    <xacro:deck_pillar name="mid_pillar_br" x="-0.125" y="-0.066" z_bottom="${mid_plate_top_z_gnd}" height="${mid_top_gap}" radius="0.003" />
+
+    <!-- 4 根电机输出轴/联轴器（无缝衔接电机壳 y=±86mm 与麦轮内缘 y=±88.5mm） -->
+    <xacro:macro name="wheel_axle" params="name x y">
+      <visual name="${name}">
+        <origin xyz="${x} ${y} 0.0" rpy="${pi/2} 0 0" />
+        <geometry>
+          <cylinder radius="0.005" length="0.022" />
+        </geometry>
+        <material name="silver_metal" />
+      </visual>
+    </xacro:macro>
+    <xacro:wheel_axle name="axle_fl" x="${wheelbase / 2.0}"  y="0.090" />
+    <xacro:wheel_axle name="axle_fr" x="${wheelbase / 2.0}"  y="-0.090" />
+    <xacro:wheel_axle name="axle_bl" x="${-wheelbase / 2.0}" y="0.090" />
+    <xacro:wheel_axle name="axle_br" x="${-wheelbase / 2.0}" y="-0.090" />
+
+    <!-- 主立柱底部左右两块银色 L 型角码 -->
+    <visual name="mast_bracket_left">
+      <origin xyz="${mast_x} ${mast_width_y / 2.0 + 0.008} ${top_plate_top_z_gnd + 0.015 - base_link_z}" rpy="0 0 0" />
+      <geometry>
+        <box size="0.022 0.016 0.030" />
+      </geometry>
+      <material name="silver_metal" />
+    </visual>
+    <visual name="mast_bracket_right">
+      <origin xyz="${mast_x} ${-(mast_width_y / 2.0 + 0.008)} ${top_plate_top_z_gnd + 0.015 - base_link_z}" rpy="0 0 0" />
+      <geometry>
+        <box size="0.022 0.016 0.030" />
+      </geometry>
+      <material name="silver_metal" />
+    </visual>
+  </link>
+  <joint name="pillars_joint" type="fixed">
+    <parent link="base_link" />
+    <child link="pillars_link" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+  </joint>
+
+  <!-- ==================== 4. 黑色外观件（前格栅保险杠、Jetson/扩展盒、顶板模块、双天线） ==================== -->
+  <link name="electronics_link">
+    <xacro:box_inertia m="0.55" w="0.26" h="0.12" d="0.10" />
+
+    <visual name="front_bumper">
+      <origin xyz="${front_edge_x - 0.004} 0.0 ${(lower_plate_top_z_gnd + mid_plate_top_z_gnd) / 2.0 - base_link_z}" rpy="0 0 0" />
+      <geometry>
+        <box size="0.008 0.118 ${lower_mid_gap}" />
+      </geometry>
+      <material name="alu_black" />
+    </visual>
+
+    <!-- 夹层 Jetson Orin + 扩展板示意盒（全部在雷达遮挡柱后方） -->
+    <visual name="jetson_and_hub_box">
+      <origin xyz="-0.035 0.0 ${mid_plate_top_z_gnd + 0.022 - base_link_z}" rpy="0 0 0" />
+      <geometry>
+        <box size="0.145 0.105 0.040" />
+      </geometry>
+      <material name="alu_black" />
+    </visual>
+
+    <!-- 顶层中部语音/扩展小模块 -->
+    <visual name="top_aux_board">
+      <origin xyz="0.025 0.0 ${top_plate_top_z_gnd + 0.010 - base_link_z}" rpy="0 0 0" />
+      <geometry>
+        <box size="0.056 0.066 0.016" />
+      </geometry>
+      <material name="alu_black" />
+    </visual>
+
+    <!-- 尾部双 Wi-Fi 天线 -->
+    <visual name="wifi_antenna_left">
+      <origin xyz="${rear_edge_x + 0.012} 0.045 ${top_plate_top_z_gnd + 0.045 - base_link_z}" rpy="0 -0.22 0" />
+      <geometry>
+        <cylinder radius="0.004" length="0.095" />
+      </geometry>
+      <material name="alu_black" />
+    </visual>
+    <visual name="wifi_antenna_right">
+      <origin xyz="${rear_edge_x + 0.012} -0.045 ${top_plate_top_z_gnd + 0.045 - base_link_z}" rpy="0 -0.22 0" />
+      <geometry>
+        <cylinder radius="0.004" length="0.095" />
+      </geometry>
+      <material name="alu_black" />
+    </visual>
+  </link>
+  <joint name="electronics_joint" type="fixed">
+    <parent link="base_link" />
+    <child link="electronics_link" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+  </joint>
+
+  <!-- ==================== 5. 底层蓝色电池包 ==================== -->
+  <link name="battery_link">
+    <xacro:box_inertia m="0.45" w="0.110" h="0.078" d="0.040" />
+    <visual name="battery_pack">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <box size="0.110 0.078 0.040" />
+      </geometry>
+      <material name="battery_blue" />
+    </visual>
+  </link>
+  <joint name="battery_joint" type="fixed">
+    <parent link="base_link" />
+    <child link="battery_link" />
+    <origin xyz="-0.045 0.0 ${lower_plate_top_z_gnd + 0.021 - base_link_z}" rpy="0 0 0" />
+  </joint>
+
+  <!-- ==================== 6. 四个麦轮（复用原厂精细 STL 并按实测 75x35mm 缩放） ==================== -->
+  <xacro:macro name="mecanum_wheel" params="name joint_name stl_file x y rpy z_offset">
+    <link name="${name}">
+      <xacro:cylinder_inertia m="0.12" r="${wheel_radius}" h="${wheel_width}" />
+      <visual>
+        <origin xyz="0.0 0.0 ${z_offset}" rpy="0 0 0" />
+        <geometry>
+          <mesh filename="package://x3plus_description/meshes/${stl_file}"
+                scale="${wheel_stl_scale_xy} ${wheel_stl_scale_xy} ${wheel_stl_scale_z}" />
+        </geometry>
+        <material name="wheel_rubber" />
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="0 0 0" />
+        <geometry>
+          <cylinder radius="${wheel_radius}" length="${wheel_width}" />
+        </geometry>
+      </collision>
+    </link>
+
+    <joint name="${joint_name}" type="continuous">
+      <parent link="base_link" />
+      <child link="${name}" />
+      <origin xyz="${x} ${y} 0.0" rpy="${rpy}" />
+      <axis xyz="0 0 1" />
+      <limit effort="100.0" velocity="20.0" />
+    </joint>
+  </xacro:macro>
+
+  <xacro:mecanum_wheel
+    name="front_left_wheel"  joint_name="front_left_joint"  stl_file="front_left_wheel_X3.STL"
+    x="${wheelbase / 2.0}"   y="${track_width / 2.0}"       rpy="${pi / 2.0} 0 0"
+    z_offset="${-wheel_stl_z_offset}" />
+  <xacro:mecanum_wheel
+    name="front_right_wheel" joint_name="front_right_joint" stl_file="front_right_wheel_X3.STL"
+    x="${wheelbase / 2.0}"   y="${-track_width / 2.0}"      rpy="${-pi / 2.0} 0 ${pi}"
+    z_offset="${wheel_stl_z_offset}" />
+  <xacro:mecanum_wheel
+    name="back_left_wheel"   joint_name="back_left_joint"   stl_file="back_left_wheel_X3.STL"
+    x="${-wheelbase / 2.0}"  y="${track_width / 2.0}"       rpy="${pi / 2.0} 0 0"
+    z_offset="${-wheel_stl_z_offset}" />
+  <xacro:mecanum_wheel
+    name="back_right_wheel"  joint_name="back_right_joint"  stl_file="back_right_wheel_X3.STL"
+    x="${-wheelbase / 2.0}"  y="${-track_width / 2.0}"      rpy="${-pi / 2.0} 0 ${pi}"
+    z_offset="${wheel_stl_z_offset}" />
+
+</robot>

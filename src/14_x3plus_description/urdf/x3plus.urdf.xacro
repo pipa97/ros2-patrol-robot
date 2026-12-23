@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="rosmaster_x3plus">
+
+  <!-- 可选命令行参数：enable_arm:=true/false（默认加载低头折叠轻量机械臂） -->
+  <xacro:arg name="enable_arm" default="true" />
+
+  <!-- 模块化拼装 -->
+  <xacro:include filename="$(find x3plus_description)/urdf/params.xacro" />
+  <xacro:include filename="$(find x3plus_description)/urdf/materials.xacro" />
+  <xacro:include filename="$(find x3plus_description)/urdf/common_inertia.xacro" />
+  <xacro:include filename="$(find x3plus_description)/urdf/chassis.xacro" />
+  <xacro:include filename="$(find x3plus_description)/urdf/mast_and_screen.xacro" />
+  <xacro:include filename="$(find x3plus_description)/urdf/sensors.xacro" />
+  <xacro:include filename="$(find x3plus_description)/urdf/arm.xacro" />
+
+  <xacro:if value="$(arg enable_arm)">
+    <xacro:x3plus_folded_arm />
+  </xacro:if>
+
+</robot>

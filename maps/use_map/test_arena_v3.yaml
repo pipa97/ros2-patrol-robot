@@ -1,0 +1,8 @@
+# 第3版测试场地 (2026-12-15)
+image: test_arena_v3.pgm
+mode: trinary
+resolution: 0.05
+origin: [-0.721, -1.69, 0]
+negate: 0
+occupied_thresh: 0.65
+free_thresh: 0.25

@@ -1,0 +1,53 @@
+# Gazebo 仿真（maps/sim_map/home_v2）多点巡检配置
+# 航点坐标对齐 src/08_autopatrol_robot/config/patrol_config.yaml 实测安全通道点
+patrol_scheduler_node:
+  ros__parameters:
+    frame_id: "map"
+    nav_action_name: "/navigate_to_pose"
+    estop_topic: "/safety/estop"
+
+    # 巡检控制（默认单次跑完，如需循环可改 true）
+    loop_patrol: false
+    goal_timeout_sec: 90.0
+    max_retries: 2
+    dwell_time_sec: 2.0
+    feedback_log_interval_sec: 1.0
+
+    # 安全急停联动（配合 safety_watchdog）
+    auto_resume_after_estop: true
+    estop_resume_delay_sec: 1.0
+    max_estop_trips_in_window: 3
+    estop_window_sec: 60.0
+
+    # 卡住软件兜底（双轨：净进展检测 + /scan vs /odom 空转打滑一致性检测）
+    odom_topic: "/odom"
+    scan_topic: "/scan"
+    enable_stall_detection: true
+    stall_timeout_sec: 5.0
+    stall_min_progress_m: 0.05
+    stall_grace_sec: 2.5
+    stall_near_goal_ignore_m: 0.55
+    enable_slip_detection: true
+    slip_timeout_sec: 3.5
+    slip_min_odom_dist_m: 0.25
+    slip_min_odom_yaw_rad: 0.70
+    slip_max_scan_delta_m: 0.08
+    slip_scan_percentile: 0.94
+    slip_min_valid_bins: 20
+
+    # 仿真关闭硬件灯带与真机语音串口，保留 /patrol/led_color 语义输出
+    enable_rgb_light: false
+    enable_voice_announce: false
+    enable_voice_control: false
+    startup_flash_count: 2
+    startup_flash_on_sec: 0.25
+    startup_flash_off_sec: 0.20
+    startup_dispatch_delay_sec: 0.0
+    yellow_alert_hold_sec: 3.0
+    voice_ack_hold_sec: 0.40
+
+    # 扁平平行数组（四数组长度必须严格一致）
+    waypoint_names: ["origin", "living_room", "hallway", "bedroom"]
+    waypoint_x: [0.0, 1.0, -4.5, 1.0]
+    waypoint_y: [0.0, 2.0, 1.5, -5.0]
+    waypoint_yaw_deg: [0.0, 180.0, 90.0, 180.0]

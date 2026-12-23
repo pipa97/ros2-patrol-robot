@@ -1,0 +1,37 @@
+# ROS 2 build artifacts
+build/
+install/
+log/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# C++ build artifacts
+*.o
+*.obj
+*.so
+*.dylib
+*.dll
+*.a
+*.lib
+*.exe
+*.out
+
+# Large rosbag files, model weights & local captures
+*.db3
+*.mcap
+*.engine
+*.onnx
+*.pt
+*.pth
+patrol_images/
+
+# Local secrets & workspace configs
+.env
+.env.*
+.obsidian/
+.agent/
+.vscode/

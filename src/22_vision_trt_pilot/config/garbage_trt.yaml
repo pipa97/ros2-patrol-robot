@@ -1,0 +1,61 @@
+# Garbage classification YOLO11n (16 classes, copied from ~/ultralytics/ultralytics/data/garbage_data/runs/detect/train/weights/best1.*)
+# Voice keys match src/19_voice_announcer/voice_announcer/protocol.py (0xFF 0x5D ~ 0x6C).
+# Usage (add enable_voice_announce:=true to speak via /voice/speak):
+#   ros2 launch vision_trt_pilot vision_trt_pilot.launch.py \
+#     params_file:=$(ros2 pkg prefix vision_trt_pilot)/share/vision_trt_pilot/config/garbage_trt.yaml \
+#     launch_camera:=true enable_debug_image:=true enable_voice_announce:=true
+vision_trt_pilot_node:
+  ros__parameters:
+    engine_path: "~/models/garbage/garbage_fp16.engine"
+    class_names:
+      - "Apple_core"
+      - "Book"
+      - "Cigarette_butts"
+      - "Disposable_chopsticks"
+      - "Egg_shell"
+      - "Expired_cosmetics"
+      - "Expired_tablets"
+      - "Fish_bone"
+      - "Newspaper"
+      - "Old_school_bag"
+      - "Peach_pit"
+      - "Syringe"
+      - "Toilet_paper"
+      - "Used_batteries"
+      - "Watermelon_rind"
+      - "Zip_top_can"
+    voice_speak_topic: "/voice/speak"
+    voice_label_map:
+      - "Toilet_paper:trash_tissue"
+      - "Zip_top_can:trash_can"
+      - "Old_school_bag:trash_bag"
+      - "Newspaper:trash_newspaper"
+      - "Book:trash_book"
+      - "Syringe:trash_syringe"
+      - "Used_batteries:trash_battery"
+      - "Expired_cosmetics:trash_cosmetics"
+      - "Expired_tablets:trash_medicine"
+      - "Fish_bone:trash_fishbone"
+      - "Watermelon_rind:trash_watermelon"
+      - "Apple_core:trash_apple_core"
+      - "Egg_shell:trash_eggshell"
+      - "Disposable_chopsticks:trash_chopsticks"
+      - "Cigarette_butts:trash_cigarette"
+      - "Peach_pit:trash_peach_pit"
+    enable_voice_announce: false
+    image_topic: "/camera/color/image_raw"
+    inspect_service_name: "/vision/test_inspect"
+    debug_image_topic: "/vision/trt_debug_image"
+    enable_debug_image: false
+    enable_perf_log: false
+    perf_log_path: "/tmp/vision_trt_perf.csv"
+    save_snapshot_path: "/tmp/vision_test.jpg"
+    max_frame_age_sec: 1.0
+    sample_frames: 1
+    min_votes: 1
+    sample_timeout_sec: 1.5
+    conf_thres: 0.45
+    iou_thres: 0.50
+    agnostic_nms: true
+    max_det: 20
+    warmup_runs: 3

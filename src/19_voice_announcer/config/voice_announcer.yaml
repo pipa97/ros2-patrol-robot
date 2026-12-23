@@ -1,0 +1,15 @@
+voice_announcer_node:
+  ros__parameters:
+    port: "/dev/myvoice"
+    baudrate: 115200
+    tx_cooldown_sec: 1.2
+    rx_mute_after_tx_sec: 0.0
+    max_queue_size: 6
+    edge_dedup: true
+    enable_voice_control: true
+    poll_rate_hz: 20.0
+    reconnect_interval_sec: 5.0
+    speak_topic: "/voice/speak"
+    event_topic: "/voice/event"
+    safety_state_topic: "/safety/state"
+    patrol_status_topic: "/patrol/status"

@@ -1,0 +1,166 @@
+{
+  "configById": {
+    "3D!odom3d": {
+      "layers": {
+        "grid-odom-01": {
+          "visible": true,
+          "frameLocked": true,
+          "label": "Grid",
+          "instanceId": "grid-odom-01",
+          "layerId": "foxglove.Grid",
+          "size": 10,
+          "divisions": 10,
+          "lineWidth": 1,
+          "color": "#248eff",
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "order": 1
+        },
+        "urdf-odom-01": {
+          "visible": true,
+          "frameLocked": true,
+          "label": "URDF",
+          "instanceId": "urdf-odom-01",
+          "layerId": "foxglove.Urdf",
+          "sourceType": "topic",
+          "topic": "/robot_description",
+          "order": 2
+        }
+      },
+      "cameraState": {
+        "perspective": true,
+        "distance": 4.5,
+        "phi": 52,
+        "thetaOffset": -20,
+        "targetOffset": [0, 0, 0],
+        "target": [0, 0, 0],
+        "targetOrientation": [0, 0, 0, 1],
+        "fovy": 45,
+        "near": 0.1,
+        "far": 5000
+      },
+      "followMode": "follow-position",
+      "followTf": "odom",
+      "scene": {
+        "meshUpAxis": "z_up",
+        "transforms": {
+          "visible": true,
+          "showLabel": false,
+          "axisScale": 0.35
+        }
+      },
+      "transforms": {
+        "frame:map": { "visible": true },
+        "frame:odom": { "visible": true },
+        "frame:base_footprint": { "visible": true },
+        "frame:base_link": { "visible": false },
+        "frame:imu_link": { "visible": false },
+        "frame:laser": { "visible": false },
+        "frame:laser_link": { "visible": false },
+        "frame:camera_link": { "visible": false },
+        "frame:front_left_wheel": { "visible": false },
+        "frame:front_right_wheel": { "visible": false },
+        "frame:back_left_wheel": { "visible": false },
+        "frame:back_right_wheel": { "visible": false }
+      },
+      "topics": {
+        "/studio_script/odom_trail": {
+          "visible": true,
+          "type": "arrow"
+        },
+        "/studio_script/odom_raw_trail": {
+          "visible": false,
+          "type": "arrow"
+        },
+        "/scan": {
+          "visible": true,
+          "colorField": "intensity",
+          "colorMode": "colormap",
+          "colorMap": "turbo"
+        },
+        "/map": {
+          "visible": true
+        }
+      },
+      "publish": {
+        "type": "pose",
+        "poseTopic": "/goal_pose",
+        "pointTopic": "/clicked_point",
+        "poseEstimateTopic": "/initialpose",
+        "poseEstimateXDeviation": 0.5,
+        "poseEstimateYDeviation": 0.5,
+        "poseEstimateThetaDeviation": 0.26179939
+      },
+      "synchronize": false,
+      "imageMode": {}
+    },
+    "Plot!odomplot": {
+      "paths": [
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/odom.pose.pose.position.x",
+          "enabled": true,
+          "label": "EKF x (m)"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/odom.pose.pose.position.y",
+          "enabled": true,
+          "label": "EKF y (m)"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/odom_raw.pose.pose.position.x",
+          "enabled": true,
+          "label": "Raw x (m)"
+        },
+        {
+          "timestampMethod": "receiveTime",
+          "value": "/odom.twist.twist.linear.x",
+          "enabled": false,
+          "label": "vx (m/s)"
+        }
+      ],
+      "showXAxisLabels": true,
+      "showYAxisLabels": true,
+      "showLegend": true,
+      "legendDisplay": "floating",
+      "showPlotValuesInLegend": true,
+      "isSynced": true,
+      "xAxisVal": "timestamp",
+      "followingViewWidth": 30
+    },
+    "RawMessages!odomraw": {
+      "diffEnabled": false,
+      "diffMethod": "custom",
+      "diffTopicPath": "",
+      "showFullMessageForDiff": false,
+      "topicPath": "/odom"
+    }
+  },
+  "globalVariables": {},
+  "userNodes": {
+    "odom-trail-ekf": {
+      "name": "odom_to_arrows",
+      "sourceCode": "import { Input, Message } from \"./types\";\n\nexport const inputs = [\"/odom\"];\nexport const output = \"/studio_script/odom_trail\";\n\ntype SimplePose = {\n  position: { x: number; y: number; z: number };\n  orientation: { x: number; y: number; z: number; w: number };\n};\n\nconst MAX_POSES = 200;\nconst MIN_DIST = 0.05;\nconst MIN_ANGLE_COS = Math.cos(0.15 / 2);\n\nlet trail: SimplePose[] = [];\n\nexport default function script(event: Input<\"/odom\">): Message<\"foxglove.PosesInFrame\"> {\n  const msg = event.message;\n  const cur: SimplePose = {\n    position: {\n      x: msg.pose.pose.position.x,\n      y: msg.pose.pose.position.y,\n      z: msg.pose.pose.position.z,\n    },\n    orientation: {\n      x: msg.pose.pose.orientation.x,\n      y: msg.pose.pose.orientation.y,\n      z: msg.pose.pose.orientation.z,\n      w: msg.pose.pose.orientation.w,\n    },\n  };\n\n  const last = trail[trail.length - 1];\n  if (!last) {\n    trail.push(cur);\n  } else {\n    const dx = cur.position.x - last.position.x;\n    const dy = cur.position.y - last.position.y;\n    const dist = Math.hypot(dx, dy);\n    const dot = Math.abs(\n      cur.orientation.x * last.orientation.x +\n      cur.orientation.y * last.orientation.y +\n      cur.orientation.z * last.orientation.z +\n      cur.orientation.w * last.orientation.w\n    );\n    if (dist >= MIN_DIST || dot <= MIN_ANGLE_COS) {\n      trail.push(cur);\n      if (trail.length > MAX_POSES) {\n        trail.shift();\n      }\n    }\n  }\n\n  return {\n    timestamp: event.receiveTime,\n    frame_id: msg.header.frame_id || \"odom\",\n    poses: [...trail, cur],\n  };\n}\n"
+    },
+    "odom-trail-raw": {
+      "name": "odom_raw_to_arrows",
+      "sourceCode": "import { Input, Message } from \"./types\";\n\nexport const inputs = [\"/odom_raw\"];\nexport const output = \"/studio_script/odom_raw_trail\";\n\ntype SimplePose = {\n  position: { x: number; y: number; z: number };\n  orientation: { x: number; y: number; z: number; w: number };\n};\n\nconst MAX_POSES = 200;\nconst MIN_DIST = 0.05;\nconst MIN_ANGLE_COS = Math.cos(0.15 / 2);\n\nlet trail: SimplePose[] = [];\n\nexport default function script(event: Input<\"/odom_raw\">): Message<\"foxglove.PosesInFrame\"> {\n  const msg = event.message;\n  const cur: SimplePose = {\n    position: {\n      x: msg.pose.pose.position.x,\n      y: msg.pose.pose.position.y,\n      z: msg.pose.pose.position.z,\n    },\n    orientation: {\n      x: msg.pose.pose.orientation.x,\n      y: msg.pose.pose.orientation.y,\n      z: msg.pose.pose.orientation.z,\n      w: msg.pose.pose.orientation.w,\n    },\n  };\n\n  const last = trail[trail.length - 1];\n  if (!last) {\n    trail.push(cur);\n  } else {\n    const dx = cur.position.x - last.position.x;\n    const dy = cur.position.y - last.position.y;\n    const dist = Math.hypot(dx, dy);\n    const dot = Math.abs(\n      cur.orientation.x * last.orientation.x +\n      cur.orientation.y * last.orientation.y +\n      cur.orientation.z * last.orientation.z +\n      cur.orientation.w * last.orientation.w\n    );\n    if (dist >= MIN_DIST || dot <= MIN_ANGLE_COS) {\n      trail.push(cur);\n      if (trail.length > MAX_POSES) {\n        trail.shift();\n      }\n    }\n  }\n\n  return {\n    timestamp: event.receiveTime,\n    frame_id: msg.header.frame_id || \"odom\",\n    poses: [...trail, cur],\n  };\n}\n"
+    }
+  },
+  "playbackConfig": {
+    "speed": 1
+  },
+  "layout": {
+    "first": "3D!odom3d",
+    "second": {
+      "first": "Plot!odomplot",
+      "second": "RawMessages!odomraw",
+      "direction": "column",
+      "splitPercentage": 50
+    },
+    "direction": "row",
+    "splitPercentage": 65
+  }
+}

@@ -1,0 +1,93 @@
+# ROSMASTER X3 PLUS 真机多点巡检配置（默认单次巡检）
+# 调朝向方法：修改 waypoint_yaw_deg（单位：度，标准 map 坐标系逆时针为正：
+#   0.0 = +X 右 / 90.0 = +Y 上 / 180.0 = -X 左 / -90.0 = -Y 下）
+# 修改后执行 `bash src/17_patrol_scheduler/sync_to_robot.sh` 即可生效。
+patrol_scheduler_node:
+  ros__parameters:
+    frame_id: "map"
+    nav_action_name: "/navigate_to_pose"
+    estop_topic: "/safety/estop"
+    safety_state_topic: "/safety/state"
+    rgb_color_topic: "/RGBColor"
+    rgb_light_topic: "/RGBLight"
+
+    # 巡检控制（默认 1 圈；命令行可随时传 max_laps:=3 跑 3 圈，或 max_laps:=0 无限循环）
+    loop_patrol: false
+    max_laps: 1
+    goal_timeout_sec: 45.0
+    max_retries: 2
+    max_consecutive_skips: 2
+    dwell_time_sec: 3.0
+    feedback_log_interval_sec: 1.0
+
+    # 安全急停与连续掉线熔断（配合 src/16_safety_watchdog）
+    auto_resume_after_estop: true
+    estop_resume_delay_sec: 1.0
+    max_estop_trips_in_window: 3
+    estop_window_sec: 60.0
+
+    # 物理卡住与悬空打滑兜底（三层递进闭环）：
+    #   ① 第 1 层（0.3s 快检 · /imu/data 相对倾角）：激活静置锁定基准重力向量（天然免疫倒扣 pitch=π 与 Yaw 旋转），
+    #      相对倾角 >= 9.0° 持续 0.30s -> 判定提起离地/侧倾，立即刹停锁死 + 报警语音 + 纯红常亮
+    #   ② 第 2 层（1.0s 快检 · /odom_raw vs /imu/data 角速度背离）：直接比对绝对值免疫倒扣反号，
+    #      (|odom_raw.wz| >= 0.30 且 |imu.wz| <= 0.05) 或差值 >= 0.35 rad/s 持续 1.0s -> 判定车角顶死旋转打滑锁死
+    #   ③ 第 3 层（3.5s~5.0s 底线 · /scan P94 静止 vs /odom 空转 + distance_remaining 净靠近进展）：
+    #      兜底水平端起或正面直行顶死空转（忽略起步 4.5s、距目标 <= 0.55m 对齐及 /scan 证实仍在真实移动）
+    odom_topic: "/odom"
+    odom_raw_topic: "/odom_raw"
+    imu_topic: "/imu/data"
+    scan_topic: "/scan"
+    enable_imu_tilt_detection: true
+    imu_max_tilt_deg: 9.0
+    imu_startup_max_tilt_deg: 12.0
+    imu_tilt_duration_sec: 0.30
+    enable_imu_yaw_slip_detection: true
+    imu_yaw_slip_duration_sec: 1.0
+    imu_yaw_slip_odom_min_rad_s: 0.30
+    imu_yaw_slip_imu_max_rad_s: 0.05
+    imu_yaw_slip_diff_rad_s: 0.35
+    enable_imu_rotation_immunity: true
+    imu_rotation_deadband_rad_s: 0.05
+    imu_rotation_immunity_min_deg: 8.0
+    enable_stall_detection: true
+    stall_timeout_sec: 5.0
+    stall_min_progress_m: 0.05
+    stall_grace_sec: 1.5
+    stall_near_goal_ignore_m: 0.55
+    enable_slip_detection: true
+    slip_timeout_sec: 3.5
+    slip_min_odom_dist_m: 0.25
+    slip_min_odom_yaw_rad: 0.70
+    slip_max_scan_delta_m: 0.08
+    slip_scan_percentile: 0.94
+    slip_min_valid_bins: 20
+
+    # 纯色灯效指示（正常巡检/到点/完成保持灭灯；声音由离线语音模块承担，巡检节点不再驱动蜂鸣器）：
+    #   启动就绪：纯绿 (0, 255, 0) 双闪 (0.25s 亮 / 0.20s 灭 × 2)
+    #   航点堵死跳过：琥珀黄 (255, 140, 0) 快闪 3.0s
+    #   人工暂停：纯蓝 (0, 0, 255) 常亮
+    #   看门狗临时急停：琥珀黄 (255, 140, 0) 常亮
+    #   掉线漂移超限锁死：纯紫 (160, 0, 255) 常亮
+    #   物理卡死/空转打滑锁死：纯红 (255, 0, 0) 常亮
+    #   60s 雷达连续掉线 >= 3 次熔断：纯红 (255, 0, 0) 慢闪 (1 Hz)
+    enable_rgb_light: true
+    enable_voice_announce: true
+    enable_voice_control: true
+    enable_color_detect: true
+    color_detect_service: "/vision/detect_color"
+    color_detect_timeout_sec: 2.5
+    voice_speak_topic: "/voice/speak"
+    voice_event_topic: "/voice/event"
+    startup_flash_count: 2
+    startup_flash_on_sec: 0.25
+    startup_flash_off_sec: 0.20
+    startup_dispatch_delay_sec: 3.0
+    yellow_alert_hold_sec: 3.0
+    voice_ack_hold_sec: 0.40
+
+    # 2026-12-15 Foxglove /clicked_point 实采 4 点巡检路线（保留真机自定义朝向，wp_2/wp_3 留足安全净空防掉头撞桌）
+    waypoint_names: ["wp_1_right", "wp_2_down", "wp_3_left", "wp_4_origin_up"]
+    waypoint_x: [3.746, 6.450, 3.426, 0.0]
+    waypoint_y: [-0.677, 0.177, 0.450, 0.0]
+    waypoint_yaw_deg: [270.0, 0.0, 90.0, 0.0]  # 向黑板 / 向起始点 / 向走廊 / 起始点方向
+    waypoint_detect_color: [true, true, false, false]  # 到点亮纯绿灯停顿 3s 并触发颜色检测（未识别时不播报）

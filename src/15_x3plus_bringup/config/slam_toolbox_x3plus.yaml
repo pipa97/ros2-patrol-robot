@@ -1,0 +1,79 @@
+# ROSMASTER X3 PLUS 真机 slam_toolbox (online_async) 调优参数（适配 ~7.8 m × 11.2 m 实验室）
+# 关键调整（基于 12/14 实测 tf2_echo map odom 仅 -0.382° 但墙面成 20° 扇面 -> 确认纯轮式 /odom 拐弯打滑，
+# 且 ±3° / penalty=0.04 过死导致激光无力帮 odom 纠偏）：
+#   1. 强烈建议搭配 bringup.launch.py use_ekf:=true（修正版 EKF 融合 IMU 相对航向，启动静止 3 s 收敛）；
+#   2. 释放激光前端合理纠偏能力：coarse_search_angle_offset=0.175 (±10°)、angle_variance_penalty=0.35、
+#      correlation_search_space_dimension=0.35 (±0.175 m)、distance_variance_penalty=0.35，
+#      并收密关键帧（0.25 m / 0.25 rad ≈ 14°）提高相邻帧重叠度，让激光稳稳拉正残留转弯滑移；
+#   3. 保留 max_laser_range=14.0（过滤实验室玻璃窗外超远虚假回波）与 ceres_loss_function=HuberLoss；
+#   4. 开启严苛回环（2.5 m / 3.0 m 框，coarse=0.60 / fine=0.70）：允许真回起点时闭合拉直，
+#      同时彻底封死对称走廊误回环（原 5 m / 8 m + 0.45 曾瞬间劈出双走廊）。
+
+slam_toolbox:
+  ros__parameters:
+
+    # Solver & Loss
+    solver_plugin: solver_plugins::CeresSolver
+    ceres_linear_solver: SPARSE_NORMAL_CHOLESKY
+    ceres_preconditioner: SCHUR_JACOBI
+    ceres_trust_strategy: LEVENBERG_MARQUARDT
+    ceres_dogleg_type: TRADITIONAL_DOGLEG
+    ceres_loss_function: HuberLoss
+
+    # ROS Frames & Topics
+    odom_frame: odom
+    map_frame: map
+    base_frame: base_footprint
+    scan_topic: /scan
+    use_map_saver: true
+    mode: mapping
+
+    # Timing & Map Raster
+    debug_logging: false
+    throttle_scans: 1
+    transform_publish_period: 0.02
+    map_update_interval: 2.0
+    resolution: 0.05
+    min_laser_range: 0.30
+    max_laser_range: 8.0
+    minimum_time_interval: 0.25
+    transform_timeout: 0.2
+    tf_buffer_duration: 30.0
+    stack_size_to_use: 40000000
+    enable_interactive_mode: true
+
+    # Scan Matching & Strict Loop Closure
+    use_scan_matching: true
+    use_scan_barycenter: true
+    minimum_travel_distance: 0.40
+    minimum_travel_heading: 0.35
+    scan_buffer_size: 12
+    scan_buffer_maximum_scan_distance: 8.0
+    link_match_minimum_response_fine: 0.1
+    link_scan_maximum_distance: 1.5
+    loop_search_maximum_distance: 2.5
+    do_loop_closing: true
+    loop_match_minimum_chain_size: 10
+    loop_match_maximum_variance_coarse: 0.8
+    loop_match_minimum_response_coarse: 0.60
+    loop_match_minimum_response_fine: 0.70
+
+    # Correlation Search Space（偶数 20 格，半径 ±0.10 m 仅为步长 0.40 m 的 1/4，物理上彻底杜绝回吸）
+    correlation_search_space_dimension: 0.20
+    correlation_search_space_resolution: 0.01
+    correlation_search_space_smear_deviation: 0.1
+
+    # Loop Closure Search Space（偶数 80 格；4.0 m 收窄防对称走廊误匹配）
+    loop_search_space_dimension: 4.0
+    loop_search_space_resolution: 0.05
+    loop_search_space_smear_deviation: 0.03
+
+    # Scan Matcher Penalties（平移强信任轮式防回吸；角度适度放宽至 ±8° 配合 EKF 精细拉正）
+    distance_variance_penalty: 0.10
+    angle_variance_penalty: 0.20
+    fine_search_angle_offset: 0.00349
+    coarse_search_angle_offset: 0.1396
+    coarse_angle_resolution: 0.01745
+    minimum_angle_penalty: 0.3
+    minimum_distance_penalty: 0.3
+    use_response_expansion: false

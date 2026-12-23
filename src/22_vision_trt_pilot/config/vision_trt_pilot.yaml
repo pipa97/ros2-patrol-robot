@@ -1,0 +1,20 @@
+vision_trt_pilot_node:
+  ros__parameters:
+    engine_path: "~/models/coin/best_fp16.engine"
+    class_names: ["wujiao", "yijiao", "yiyuan"]
+    image_topic: "/camera/color/image_raw"
+    inspect_service_name: "/vision/test_inspect"
+    debug_image_topic: "/vision/trt_debug_image"
+    enable_debug_image: false
+    enable_perf_log: false
+    perf_log_path: "/tmp/vision_trt_perf.csv"
+    save_snapshot_path: "/tmp/vision_test.jpg"
+    max_frame_age_sec: 1.0
+    sample_frames: 1
+    min_votes: 1
+    sample_timeout_sec: 1.5
+    conf_thres: 0.45
+    iou_thres: 0.50
+    agnostic_nms: true
+    max_det: 50
+    warmup_runs: 3

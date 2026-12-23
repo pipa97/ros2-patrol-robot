@@ -1,0 +1,35 @@
+# ROSMASTER X3 PLUS + YDLIDAR TG30 (4ROS) 建图/导航雷达参数
+# 配合 x3plus_description (base_link -> laser = +0.110, 0.0, +0.0625) 使用：
+#   1. fixed_resolution 必须为 true，且 angle_min/angle_max 必须保持 ±180°（2000 点）
+#      原因：缩小 angle_min/max 时，ydlidar 截断取整与 slam_toolbox/Karto 四舍五入差 1 点，
+#      会导致 Karto LaserRangeFinder::Validate() 静默拒收全部扫描！
+#   2. 后方遮挡改用 ignore_array 屏蔽（置 0.0 而不改总点数）：
+#      实测在 ±95°~±101° 激光光斑会擦到雷达后方两根 Ø5 mm 银色立柱，触发 ToF 混合像素拖尾
+#      （在左右末端长出向车体弯折 12~15 cm 的假倒钩），故收紧至 ±90°（与官方 TG.launch 一致），
+#      保留前方 180° 无拖尾纯净视野。
+#   3. range_min 抬高至 0.28 m（剔除近距车身/立柱自遮挡假点）
+#   4. range_max 设为 30.0 m（释放 TG30/4ROS 标称全量程，供大教室/长走廊抓取远端墙体锚点）
+
+ydlidar_ros2_driver_node:
+  ros__parameters:
+    port: /dev/ydlidar
+    frame_id: laser
+    ignore_array: "-180,-90,90,180"
+    baudrate: 512000
+    lidar_type: 0
+    device_type: 0
+    sample_rate: 20
+    abnormal_check_count: 4
+    fixed_resolution: true
+    reversion: true
+    inverted: true
+    auto_reconnect: true
+    isSingleChannel: false
+    intensity: false
+    support_motor_dtr: false
+    angle_max: 180.0
+    angle_min: -180.0
+    range_max: 30.0
+    range_min: 0.28
+    frequency: 10.0
+    invalid_range_is_inf: false

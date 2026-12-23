@@ -1,0 +1,46 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <!-- X3 PLUS 实车配色材质表 -->
+  <material name="pcb_green">
+    <color rgba="0.12 0.52 0.24 1.0" />
+  </material>
+  <material name="arm_green">
+    <color rgba="0.16 0.65 0.30 1.0" />
+  </material>
+  <material name="alu_black">
+    <color rgba="0.12 0.12 0.14 1.0" />
+  </material>
+  <material name="lidar_black">
+    <color rgba="0.07 0.07 0.08 1.0" />
+  </material>
+  <material name="lidar_window">
+    <color rgba="0.22 0.06 0.08 1.0" />
+  </material>
+  <material name="servo_dark">
+    <color rgba="0.18 0.18 0.20 1.0" />
+  </material>
+  <material name="wheel_rubber">
+    <color rgba="0.24 0.24 0.26 1.0" />
+  </material>
+  <material name="silver_metal">
+    <color rgba="0.76 0.78 0.80 1.0" />
+  </material>
+  <material name="brass_gold">
+    <color rgba="0.86 0.68 0.18 1.0" />
+  </material>
+  <material name="screen_blue">
+    <color rgba="0.08 0.45 0.72 1.0" />
+  </material>
+  <material name="screen_glass">
+    <color rgba="0.08 0.09 0.11 1.0" />
+  </material>
+  <material name="battery_blue">
+    <color rgba="0.10 0.26 0.76 1.0" />
+  </material>
+  <material name="camera_grey">
+    <color rgba="0.22 0.23 0.25 1.0" />
+  </material>
+  <material name="motor_white">
+    <color rgba="0.88 0.88 0.88 1.0" />
+  </material>
+</robot>

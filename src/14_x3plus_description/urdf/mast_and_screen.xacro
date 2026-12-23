@@ -1,0 +1,74 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- ==================== 1. 黑色铝型材主立柱（20 x 43 x 372 mm，宽面沿左右 Y） ==================== -->
+  <link name="mast_link">
+    <xacro:box_inertia m="0.45" w="${mast_depth_x}" h="${mast_width_y}" d="${mast_height}" />
+
+    <visual name="alu_mast">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <box size="${mast_depth_x} ${mast_width_y} ${mast_height}" />
+      </geometry>
+      <material name="alu_black" />
+    </visual>
+
+    <collision name="mast_collision">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <box size="${mast_depth_x} ${mast_width_y} ${mast_height}" />
+      </geometry>
+    </collision>
+  </link>
+
+  <joint name="mast_joint" type="fixed">
+    <parent link="base_link" />
+    <child link="mast_link" />
+    <origin xyz="${mast_x} 0.0 ${mast_center_z}" rpy="0 0 0" />
+  </joint>
+
+  <!-- ==================== 2. 7 寸竖直显示屏（165 x 105 mm，上边缘离地 350 mm，后仰 0°） ==================== -->
+  <link name="screen_link">
+    <xacro:box_inertia m="0.28" w="${screen_thickness_x}" h="${screen_width_y}" d="${screen_height_z}" />
+
+    <!-- 蓝色保护外壳（朝主立柱侧） -->
+    <visual name="screen_back_shell">
+      <origin xyz="0.002 0 0" rpy="0 0 0" />
+      <geometry>
+        <box size="${screen_thickness_x * 0.65} ${screen_width_y} ${screen_height_z}" />
+      </geometry>
+      <material name="screen_blue" />
+    </visual>
+
+    <collision name="screen_collision">
+      <origin xyz="0 0 0" rpy="0 0 0" />
+      <geometry>
+        <box size="${screen_thickness_x} ${screen_width_y} ${screen_height_z}" />
+      </geometry>
+    </collision>
+  </link>
+
+  <joint name="screen_joint" type="fixed">
+    <parent link="base_link" />
+    <child link="screen_link" />
+    <origin xyz="${screen_x} 0.0 ${screen_center_z}" rpy="0 ${screen_tilt_pitch} 0" />
+  </joint>
+
+  <!-- 深色屏幕显示面（朝车尾方向，独立 link 防 RViz2 材质覆盖） -->
+  <link name="screen_display_link">
+    <xacro:box_inertia m="0.02" w="0.004" h="${screen_width_y - 0.010}" d="${screen_height_z - 0.010}" />
+    <visual name="screen_display_face">
+      <origin xyz="-0.004 0 0" rpy="0 0 0" />
+      <geometry>
+        <box size="0.004 ${screen_width_y - 0.010} ${screen_height_z - 0.010}" />
+      </geometry>
+      <material name="screen_glass" />
+    </visual>
+  </link>
+  <joint name="screen_display_joint" type="fixed">
+    <parent link="screen_link" />
+    <child link="screen_display_link" />
+    <origin xyz="0 0 0" rpy="0 0 0" />
+  </joint>
+
+</robot>

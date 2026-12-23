@@ -1,0 +1,29 @@
+# Phase 2 template (Plan A): drop-in replacement for color_detector on /vision/detect_color.
+# Do NOT launch together with color_detector_node (both advertise /vision/detect_color).
+#
+# Usage once color_block_fp16.engine is compiled on Jetson (remember hsv_h: 0.0 during training):
+#   ros2 launch vision_trt_pilot vision_trt_pilot.launch.py \
+#     params_file:=$(ros2 pkg prefix vision_trt_pilot)/share/vision_trt_pilot/config/color_block_trt.yaml \
+#     engine_path:=~/models/color_block/color_block_fp16.engine \
+#     launch_camera:=true
+vision_trt_pilot_node:
+  ros__parameters:
+    engine_path: "~/models/color_block/color_block_fp16.engine"
+    # First token matches patrol_core::colorResultToVoiceSpeakKey()
+    class_names: ["red", "green", "blue", "yellow"]
+    image_topic: "/camera/color/image_raw"
+    inspect_service_name: "/vision/detect_color"
+    debug_image_topic: "/vision/trt_debug_image"
+    enable_debug_image: false
+    enable_perf_log: false
+    perf_log_path: "/tmp/vision_trt_perf.csv"
+    save_snapshot_path: "/tmp/vision_test.jpg"
+    max_frame_age_sec: 1.0
+    sample_frames: 5
+    min_votes: 3
+    sample_timeout_sec: 1.5
+    conf_thres: 0.45
+    iou_thres: 0.50
+    agnostic_nms: true
+    max_det: 20
+    warmup_runs: 3
